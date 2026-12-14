@@ -16,7 +16,7 @@ Designing optimal quantum circuits, selecting error-mitigation strategies, and t
 - [x] **T+00:30** Quantum Statevector & Noise Simulator (`src/quantum/simulator.ts`) + tests
 - [x] **T+01:00** Hardware Topology Coupling Maps & SWAP/CNOT Optimization Transpiler
 - [x] **T+01:30** Autonomous Agentic Loop Engine & Gemini Prompt Engineering Inspector
-- [ ] **T+02:00** Interactive Visual Canvas (Agent Loop, Coupling Graph, Circuit Diff, Probability Chart)
+- [x] **T+02:00** Interactive Visual Canvas (Agent Loop, Coupling Graph, Circuit Diff, Probability Chart)
 - [ ] **T+02:30** Interactive Tutorial Mode, Prompt Ablation Lab & <5-min Video Script
 - [ ] **T+03:00** Full verification suite, UI polish, and production build release
 

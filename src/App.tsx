@@ -1,21 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Activity, Bot, Code2, Cpu, GitBranch, Play, Sparkles, Workflow } from 'lucide-react';
-import { runAgentWorkflow, type AgentRunResult } from './agent/agentEngine';
+import { Bot, Code2, GitBranch, KeyRound, Play, Sparkles } from 'lucide-react';
+import { runAgentWorkflow, type AgentRunResult, type AgentStageId } from './agent/agentEngine';
 import { PROMPT_STRATEGIES, type PromptStrategyId } from './agent/promptTemplates';
 import { AGENT_SCENARIOS } from './agent/scenarios';
+import { AgentLoopPipeline } from './components/AgentLoopPipeline';
+import { CircuitDiagram } from './components/CircuitDiagram';
+import { MetricsCharts } from './components/MetricsCharts';
+import { TopologyGraph } from './components/TopologyGraph';
 import { HARDWARE_TOPOLOGIES, type TopologyId } from './quantum/topologies';
+
+const STAGE_ORDER: AgentStageId[] = ['plan', 'generate', 'simulate', 'analyze', 'refine'];
 
 export default function App() {
   const [prompt, setPrompt] = useState(AGENT_SCENARIOS[0].prompt);
   const [topologyId, setTopologyId] = useState<TopologyId>(AGENT_SCENARIOS[0].recommendedTopology);
   const [strategy, setStrategy] = useState<PromptStrategyId>('agentic-cot');
+  const [geminiKey, setGeminiKey] = useState('');
+  const [showKeyInput, setShowKeyInput] = useState(false);
+
   const [result, setResult] = useState<AgentRunResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [activeStage, setActiveStage] = useState<AgentStageId>('refine');
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const executeAgent = async (
     nextPrompt = prompt,
     nextTopology = topologyId,
-    nextStrategy = strategy
+    nextStrategy = strategy,
+    animate = true
   ) => {
     setRunning(true);
     try {
@@ -23,20 +35,45 @@ export default function App() {
         prompt: nextPrompt,
         topologyId: nextTopology,
         strategy: nextStrategy,
+        geminiApiKey: geminiKey,
       });
       setResult(res);
+      if (animate) {
+        setActiveStage('plan');
+        setIsPlaying(true);
+      }
     } finally {
       setRunning(false);
     }
   };
 
   useEffect(() => {
-    void executeAgent(AGENT_SCENARIOS[0].prompt, AGENT_SCENARIOS[0].recommendedTopology, 'agentic-cot');
+    void executeAgent(
+      AGENT_SCENARIOS[0].prompt,
+      AGENT_SCENARIOS[0].recommendedTopology,
+      'agentic-cot',
+      false
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setActiveStage((prev) => {
+        const idx = STAGE_ORDER.indexOf(prev);
+        if (idx === -1 || idx >= STAGE_ORDER.length - 1) {
+          setIsPlaying(false);
+          return 'refine';
+        }
+        return STAGE_ORDER[idx + 1];
+      });
+    }, 1100);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
+
   return (
-    <div style={{ maxWidth: 1240, margin: '0 auto', padding: '1.75rem 1.5rem' }}>
+    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '1.5rem 1.25rem 3rem' }}>
       <header
         style={{
           display: 'flex',
@@ -44,65 +81,87 @@ export default function App() {
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: '1rem',
-          paddingBottom: '1.25rem',
+          paddingBottom: '1.15rem',
           borderBottom: '1px solid var(--border)',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--accent)' }}>
-            <Sparkles size={20} />
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, letterSpacing: '0.08em' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--accent)' }}>
+            <Sparkles size={19} />
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, letterSpacing: '0.08em' }}>
               TRACK 8 • AGENTIC AI IN QUANTUM COMPUTING
             </span>
           </div>
-          <h1 style={{ margin: '0.35rem 0 0', fontSize: '1.85rem' }}>Q-Agent Studio</h1>
-          <p style={{ margin: '0.35rem 0 0', color: 'var(--muted)' }}>
-            Autonomous AI Agent Workflow for Quantum Circuit Synthesis, Topology Routing &amp; CNOT Optimization
+          <h1 style={{ margin: '0.3rem 0 0', fontSize: '1.8rem' }}>Q-Agent Studio</h1>
+          <p style={{ margin: '0.3rem 0 0', color: 'var(--muted)', fontSize: '0.92rem' }}>
+            Autonomous AI Agent Workflow for Quantum Circuit Synthesis, Hardware Topology Routing &amp; CNOT Reduction
           </p>
         </div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.5rem 0.9rem',
-            borderRadius: 999,
-            background: 'var(--panel)',
-            border: '1px solid var(--border)',
-            fontSize: '0.85rem',
-            color: 'var(--success)',
-          }}
-        >
-          <GitBranch size={15} />
-          <span>Milestone 3: Agentic Loop &amp; Gemini Prompt Engine</span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setShowKeyInput((v) => !v)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.48rem 0.85rem',
+              borderRadius: 999,
+              background: geminiKey ? 'rgba(34, 197, 94, 0.15)' : 'var(--panel)',
+              border: `1px solid ${geminiKey ? 'var(--success)' : 'var(--border)'}`,
+              color: geminiKey ? 'var(--success)' : 'var(--muted)',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+            }}
+          >
+            <KeyRound size={14} />
+            <span>{geminiKey ? 'Gemini Live Key Set' : 'Optional Gemini API Key'}</span>
+          </button>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.48rem 0.85rem',
+              borderRadius: 999,
+              background: 'var(--panel)',
+              border: '1px solid var(--border)',
+              fontSize: '0.8rem',
+              color: 'var(--success)',
+            }}
+          >
+            <GitBranch size={14} />
+            <span>Milestone 4: Interactive Visual Canvas</span>
+          </div>
         </div>
       </header>
 
+      {/* Command Bar */}
       <section
         style={{
-          marginTop: '1.5rem',
+          marginTop: '1.25rem',
           background: 'var(--panel)',
           border: '1px solid var(--border)',
-          borderRadius: 12,
-          padding: '1.15rem',
+          borderRadius: 14,
+          padding: '1.1rem',
         }}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.9rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
           {AGENT_SCENARIOS.map((sc) => (
             <button
               key={sc.id}
               onClick={() => {
                 setPrompt(sc.prompt);
                 setTopologyId(sc.recommendedTopology);
-                void executeAgent(sc.prompt, sc.recommendedTopology, strategy);
+                void executeAgent(sc.prompt, sc.recommendedTopology, strategy, true);
               }}
               style={{
-                background: prompt === sc.prompt ? 'rgba(56, 189, 248, 0.16)' : 'var(--panel-alt)',
+                background: prompt === sc.prompt ? 'rgba(56, 189, 248, 0.18)' : 'var(--panel-alt)',
                 color: prompt === sc.prompt ? 'var(--accent)' : 'var(--text)',
                 border: `1px solid ${prompt === sc.prompt ? 'var(--accent)' : 'var(--border)'}`,
                 borderRadius: 8,
-                padding: '0.45rem 0.75rem',
-                fontSize: '0.82rem',
+                padding: '0.42rem 0.72rem',
+                fontSize: '0.8rem',
                 cursor: 'pointer',
               }}
             >
@@ -111,7 +170,13 @@ export default function App() {
           ))}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: '0.65rem' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(240px, 1fr) auto auto auto',
+            gap: '0.6rem',
+          }}
+        >
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -127,7 +192,11 @@ export default function App() {
           />
           <select
             value={topologyId}
-            onChange={(e) => setTopologyId(e.target.value as TopologyId)}
+            onChange={(e) => {
+              const next = e.target.value as TopologyId;
+              setTopologyId(next);
+              void executeAgent(prompt, next, strategy, true);
+            }}
             style={{
               background: 'var(--panel-alt)',
               color: 'var(--text)',
@@ -144,7 +213,11 @@ export default function App() {
           </select>
           <select
             value={strategy}
-            onChange={(e) => setStrategy(e.target.value as PromptStrategyId)}
+            onChange={(e) => {
+              const next = e.target.value as PromptStrategyId;
+              setStrategy(next);
+              void executeAgent(prompt, topologyId, next, true);
+            }}
             style={{
               background: 'var(--panel-alt)',
               color: 'var(--text)',
@@ -160,7 +233,7 @@ export default function App() {
             ))}
           </select>
           <button
-            onClick={() => void executeAgent()}
+            onClick={() => void executeAgent(prompt, topologyId, strategy, true)}
             disabled={running}
             style={{
               display: 'flex',
@@ -171,142 +244,152 @@ export default function App() {
               fontWeight: 700,
               border: 'none',
               borderRadius: 8,
-              padding: '0.6rem 1rem',
+              padding: '0.6rem 1.05rem',
               cursor: 'pointer',
             }}
           >
-            <Play size={16} />
+            <Play size={15} />
             {running ? 'Running...' : 'Run Agent'}
           </button>
         </div>
+
+        {showKeyInput && (
+          <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+            <input
+              type="password"
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              placeholder="Paste Google Gemini API Key (optional — runs locally offline if blank)"
+              style={{
+                flex: 1,
+                background: '#080d19',
+                color: 'var(--text)',
+                border: '1px solid var(--border)',
+                borderRadius: 8,
+                padding: '0.5rem 0.75rem',
+                fontSize: '0.82rem',
+              }}
+            />
+          </div>
+        )}
+
+        {result?.fallbackNotice && (
+          <div style={{ marginTop: '0.6rem', fontSize: '0.8rem', color: 'var(--warn)' }}>
+            {result.fallbackNotice}
+          </div>
+        )}
       </section>
 
       {result && (
-        <>
-          <section style={{ marginTop: '1.5rem' }}>
-            <h2 style={{ fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Workflow size={18} color="var(--accent-2)" />
-              5-Stage Autonomous Agentic Loop Trace
-            </h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', marginTop: '1.15rem' }}>
+          <AgentLoopPipeline
+            trace={result.trace}
+            activeStage={activeStage}
+            onSelectStage={(s) => {
+              setIsPlaying(false);
+              setActiveStage(s);
+            }}
+            isPlaying={isPlaying}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onReplay={() => {
+              setActiveStage('plan');
+              setIsPlaying(true);
+            }}
+          />
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+              gap: '1.15rem',
+            }}
+          >
+            <TopologyGraph
+              topology={result.topology}
+              logicalCircuit={result.initialLogicalCircuit}
+              refinedCircuit={
+                result.strategy === 'zero-shot'
+                  ? result.transpile.naiveRoutedCircuit
+                  : result.transpile.optimizedCircuit
+              }
+              violations={result.transpile.violationsBefore}
+              initialLayout={
+                result.strategy === 'zero-shot'
+                  ? Array.from({ length: result.initialLogicalCircuit.numQubits }, (_, i) => i)
+                  : result.transpile.initialLayout
+              }
+            />
+            <MetricsCharts result={result} />
+          </div>
+
+          <CircuitDiagram
+            logicalCircuit={result.initialLogicalCircuit}
+            naiveCircuit={result.transpile.naiveRoutedCircuit}
+            refinedCircuit={result.transpile.optimizedCircuit}
+            decomposedCircuit={result.transpile.decomposedCircuit}
+            violations={result.transpile.violationsBefore}
+            noise={result.topology.noiseProfile}
+          />
+
+          <div
+            style={{
+              background: 'var(--panel)',
+              border: '1px solid var(--border)',
+              borderRadius: 14,
+              padding: '1.15rem',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Code2 size={18} color="var(--accent-2)" />
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>Gemini API Request &amp; Structured JSON Output</h3>
+              </div>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', color: 'var(--muted)' }}>
+                <Bot size={14} color="var(--accent)" />
+                Mode: {result.mode === 'gemini-live' ? 'Live Gemini 2.5 Flash' : 'Deterministic Local Synthesizer'}
+              </span>
+            </div>
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '0.85rem',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '0.9rem',
                 marginTop: '0.75rem',
               }}
             >
-              {result.trace.map((step) => (
-                <div
-                  key={step.stage}
-                  style={{
-                    background: 'var(--panel)',
-                    border: `1px solid ${step.status === 'warn' ? 'var(--warn)' : 'var(--border)'}`,
-                    borderRadius: 12,
-                    padding: '0.95rem',
-                  }}
-                >
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: step.status === 'warn' ? 'var(--warn)' : 'var(--accent)',
-                      fontSize: '0.9rem',
-                    }}
-                  >
-                    {step.title}
-                  </div>
-                  <p style={{ fontSize: '0.84rem', margin: '0.45rem 0', lineHeight: 1.4 }}>{step.summary}</p>
-                  <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.78rem', color: 'var(--muted)' }}>
-                    {step.details.slice(0, 3).map((d, idx) => (
-                      <li key={idx}>{d}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section
-            style={{
-              marginTop: '1.5rem',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--panel)',
-                border: '1px solid var(--border)',
-                borderRadius: 12,
-                padding: '1.15rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Activity size={18} color="var(--success)" />
-                <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Optimization Summary</h2>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginTop: '0.9rem' }}>
-                <div style={{ background: 'var(--panel-alt)', padding: '0.75rem', borderRadius: 8 }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>CNOT Reduction</div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--success)' }}>
-                    -{result.cnotReduction} ({result.cnotReductionPct.toFixed(0)}%)
-                  </div>
-                </div>
-                <div style={{ background: 'var(--panel-alt)', padding: '0.75rem', borderRadius: 8 }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>State Fidelity</div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)' }}>
-                    {(result.unpermutedFidelity * 100).toFixed(1)}%
-                  </div>
-                </div>
-                <div style={{ background: 'var(--panel-alt)', padding: '0.75rem', borderRadius: 8 }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>Noisy Fidelity Gain</div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-2)' }}>
-                    {result.fidelityGainPct >= 0 ? '+' : ''}
-                    {result.fidelityGainPct.toFixed(1)}%
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1rem', fontSize: '0.83rem', color: 'var(--muted)' }}>
-                <Cpu size={15} color="var(--accent)" />
-                <span>Next milestone (T+02:00): Interactive Hardware Coupling Graph, Circuit Diff &amp; Probability Charts.</span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--panel)',
-                border: '1px solid var(--border)',
-                borderRadius: 12,
-                padding: '1.15rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Code2 size={18} color="var(--accent-2)" />
-                <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Gemini API Structured Payload Preview</h2>
-              </div>
               <pre
                 style={{
-                  marginTop: '0.75rem',
+                  margin: 0,
                   background: '#060a12',
                   border: '1px solid var(--border)',
                   borderRadius: 8,
-                  padding: '0.75rem',
+                  padding: '0.8rem',
                   fontSize: '0.74rem',
-                  maxHeight: 200,
+                  maxHeight: 220,
                   overflow: 'auto',
                   color: '#bfe3ff',
                 }}
               >
                 {JSON.stringify(result.geminiPayloadPreview, null, 2)}
               </pre>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--muted)' }}>
-                <Bot size={14} color="var(--accent)" />
-                <span>Uses systemInstruction + responseSchema to eliminate malformed gates.</span>
-              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  background: '#060a12',
+                  border: '1px solid var(--border)',
+                  borderRadius: 8,
+                  padding: '0.8rem',
+                  fontSize: '0.74rem',
+                  maxHeight: 220,
+                  overflow: 'auto',
+                  color: '#bbf7d0',
+                }}
+              >
+                {result.rawModelResponsePreview}
+              </pre>
             </div>
-          </section>
-        </>
+          </div>
+        </div>
       )}
     </div>
   );
