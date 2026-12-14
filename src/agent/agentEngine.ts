@@ -282,9 +282,19 @@ export async function runAgentWorkflow(input: AgentRunInput): Promise<AgentRunRe
     layoutUsed
   );
   const unpermutedFidelity = stateFidelity(idealSim.statevector, unpermuted);
+  const unpermutedProbs = unpermuted.map((amp) => amp.re * amp.re + amp.im * amp.im);
+  const signalWeight = refinedSimRaw.metrics.estimatedFidelity;
+  const uniform = 1 / unpermutedProbs.length;
+  const unpermutedNoisyProbs = unpermutedProbs.map(
+    (p) => signalWeight * p + (1 - signalWeight) * uniform
+  );
 
   const refinedSim: SimulationResult = {
     ...refinedSimRaw,
+    statevector: unpermuted,
+    probabilities: unpermutedProbs,
+    noisyProbabilities: unpermutedNoisyProbs,
+    basisLabels: idealSim.basisLabels,
     stateFidelityVsIdeal: unpermutedFidelity,
   };
 

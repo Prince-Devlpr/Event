@@ -171,6 +171,7 @@ export function computeCircuitMetrics(
   noise: NoiseConfig = DEFAULT_NOISE_CONFIG
 ): CircuitMetrics {
   const layers = new Array<number>(circuit.numQubits).fill(0);
+  const activeQubits = new Set<number>();
   let singleQubitCount = 0;
   let twoQubitCount = 0;
   let cnotCount = 0;
@@ -181,6 +182,7 @@ export function computeCircuitMetrics(
     const nextLayer = Math.max(...qubits.map((q) => layers[q] ?? 0)) + 1;
     for (const q of qubits) {
       layers[q] = nextLayer;
+      activeQubits.add(q);
     }
 
     if (gate.name === 'CNOT' || gate.name === 'CZ' || gate.name === 'SWAP') {
@@ -195,11 +197,12 @@ export function computeCircuitMetrics(
   const effectiveCnotCount = cnotCount + 3 * swapCount;
   const twoQubitPrimitives = twoQubitCount + 2 * swapCount; // SWAP = 3 native 2Q gates
   const depth = layers.length > 0 ? Math.max(...layers) : 0;
+  const readoutQubits = activeQubits.size > 0 ? activeQubits.size : circuit.numQubits;
 
   const estimatedFidelity =
     Math.pow(1 - noise.singleQubitError, singleQubitCount) *
     Math.pow(1 - noise.twoQubitError, twoQubitPrimitives) *
-    Math.pow(1 - noise.readoutError, circuit.numQubits);
+    Math.pow(1 - noise.readoutError, readoutQubits);
 
   return {
     gateCount: circuit.gates.length,

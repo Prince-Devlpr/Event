@@ -191,9 +191,14 @@ function routeWithLayout(
     }
   }
 
+  const maxPhysicalUsed = routedGates.reduce((max, g) => {
+    const qs = [...(g.controls ?? []), ...g.targets];
+    return Math.max(max, ...qs);
+  }, circuit.numQubits - 1);
+
   return {
     circuit: {
-      numQubits: circuit.numQubits,
+      numQubits: maxPhysicalUsed + 1,
       gates: routedGates,
       name: `${circuit.name ?? 'Circuit'} (${topology.name})`,
     },
@@ -436,6 +441,7 @@ export function unpermuteStatevector(
   numQubits: number,
   logicalToPhysical: number[]
 ): Complex[] {
+  const numPhysical = Math.round(Math.log2(physicalSv.length));
   const dim = 1 << numQubits;
   const logicalSv = new Array<Complex>(dim);
 
@@ -445,7 +451,7 @@ export function unpermuteStatevector(
       const bit = (lIdx >> (numQubits - 1 - lQubit)) & 1;
       const pQubit = logicalToPhysical[lQubit];
       if (bit === 1) {
-        pIdx |= 1 << (numQubits - 1 - pQubit);
+        pIdx |= 1 << (numPhysical - 1 - pQubit);
       }
     }
     logicalSv[lIdx] = physicalSv[pIdx];

@@ -169,7 +169,7 @@ export default function App() {
             }}
           >
             <GitBranch size={14} />
-            <span>Milestone 5: Tutorial &amp; Ablation Lab</span>
+            <span>v1.0.0 • Track 8 Release</span>
           </div>
         </div>
       </header>

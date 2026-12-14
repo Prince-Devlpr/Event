@@ -18,7 +18,16 @@ Designing optimal quantum circuits, selecting error-mitigation strategies, and t
 - [x] **T+01:30** Autonomous Agentic Loop Engine & Gemini Prompt Engineering Inspector
 - [x] **T+02:00** Interactive Visual Canvas (Agent Loop, Coupling Graph, Circuit Diff, Probability Chart)
 - [x] **T+02:30** Interactive Tutorial Mode, Prompt Ablation Lab & <5-min Video Script (`docs/video-script.md`)
-- [ ] **T+03:00** Full verification suite, UI polish, and production build release
+- [x] **T+03:00** Full verification suite, OpenQASM 2.0 export, UI polish, and production build release
+
+## Verification & Testing
+```bash
+npm test      # Runs Vitest suite (statevector, transpiler, agent loop, OpenQASM & cross-topology invariants)
+npm run build # Strict TypeScript typecheck + Vite production bundle
+```
+
+## Optional Live Gemini API Integration
+Click **Optional Gemini API Key** in the top bar and paste a Google Gemini API key to synthesize circuits live with `gemini-2.5-flash` using `systemInstruction` and `responseSchema` structured JSON outputs. Without a key, Q-Agent Studio runs 100% deterministically offline via the built-in synthesizer.
 
 ## Getting Started
 ```bash

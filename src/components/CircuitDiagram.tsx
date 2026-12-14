@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Check, Copy, FileCode2 } from 'lucide-react';
+import { circuitToOpenQasm } from '../quantum/qasm';
 import { computeCircuitMetrics } from '../quantum/simulator';
 import type { NoiseConfig, QuantumCircuit, QuantumGate } from '../quantum/types';
 import type { CouplingViolation } from '../quantum/transpiler';
@@ -32,6 +34,8 @@ export function CircuitDiagram({
   noise,
 }: CircuitDiagramProps) {
   const [tab, setTab] = useState<CircuitTab>('refined');
+  const [showQasm, setShowQasm] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const circuitByTab: Record<CircuitTab, QuantumCircuit> = {
     logical: logicalCircuit,
@@ -227,6 +231,70 @@ export function CircuitDiagram({
           })}
         </svg>
       </div>
+
+      <div style={{ marginTop: '0.7rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button
+          onClick={() => setShowQasm((v) => !v)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            background: 'var(--panel-alt)',
+            color: 'var(--text)',
+            border: '1px solid var(--border)',
+            borderRadius: 7,
+            padding: '0.32rem 0.65rem',
+            fontSize: '0.76rem',
+            cursor: 'pointer',
+          }}
+        >
+          <FileCode2 size={14} color="var(--accent)" />
+          {showQasm ? 'Hide OpenQASM 2.0' : 'View OpenQASM 2.0'}
+        </button>
+
+        {showQasm && (
+          <button
+            onClick={() => {
+              void navigator.clipboard?.writeText(circuitToOpenQasm(activeCircuit));
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1600);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              background: 'rgba(56, 189, 248, 0.14)',
+              color: 'var(--accent)',
+              border: '1px solid var(--accent)',
+              borderRadius: 7,
+              padding: '0.32rem 0.65rem',
+              fontSize: '0.76rem',
+              cursor: 'pointer',
+            }}
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? 'Copied QASM' : 'Copy QASM'}
+          </button>
+        )}
+      </div>
+
+      {showQasm && (
+        <pre
+          style={{
+            marginTop: '0.6rem',
+            marginBottom: 0,
+            background: '#060a12',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            padding: '0.75rem',
+            fontSize: '0.75rem',
+            color: '#cbd5e1',
+            overflowX: 'auto',
+          }}
+        >
+          {circuitToOpenQasm(activeCircuit)}
+        </pre>
+      )}
     </div>
   );
 }
