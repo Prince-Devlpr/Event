@@ -1,4 +1,7 @@
-import { Cpu, GitBranch, Sparkles, Workflow } from 'lucide-react';
+import { useMemo } from 'react';
+import { Activity, Cpu, GitBranch, Sparkles, Workflow } from 'lucide-react';
+import { simulateCircuit } from './quantum/simulator';
+import type { QuantumCircuit } from './quantum/types';
 
 const AGENT_STAGES = [
   { id: 'plan', label: '1. Plan', desc: 'Parse prompt & hardware topology constraints' },
@@ -8,7 +11,19 @@ const AGENT_STAGES = [
   { id: 'refine', label: '5. Refine', desc: 'Route SWAPs & cancel redundant 2-qubit gates' },
 ];
 
+const DEMO_GHZ_CIRCUIT: QuantumCircuit = {
+  name: '3-Qubit GHZ State',
+  numQubits: 3,
+  gates: [
+    { id: 'g1', name: 'H', targets: [0] },
+    { id: 'g2', name: 'CNOT', controls: [0], targets: [1] },
+    { id: 'g3', name: 'CNOT', controls: [1], targets: [2] },
+  ],
+};
+
 export default function App() {
+  const sim = useMemo(() => simulateCircuit(DEMO_GHZ_CIRCUIT, { shots: 1024, seed: 42 }), []);
+
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.5rem' }}>
       <header
@@ -44,11 +59,11 @@ export default function App() {
             background: 'var(--panel)',
             border: '1px solid var(--border)',
             fontSize: '0.85rem',
-            color: 'var(--muted)',
+            color: 'var(--success)',
           }}
         >
-          <GitBranch size={15} color="var(--accent)" />
-          <span>Milestone 0: Foundation Scaffold</span>
+          <GitBranch size={15} />
+          <span>Milestone 1: Statevector &amp; Noise Simulator Live</span>
         </div>
       </header>
 
@@ -93,18 +108,60 @@ export default function App() {
           border: '1px solid var(--border)',
           borderRadius: 12,
           padding: '1.25rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '1rem',
         }}
       >
-        <Cpu size={28} color="var(--accent)" />
-        <div>
-          <div style={{ fontWeight: 600 }}>Engine Initialization In Progress</div>
-          <div style={{ fontSize: '0.9rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
-            Upcoming milestones will wire the live statevector simulator, hardware coupling-map transpiler,
-            SWAP-routing optimizer, and Gemini prompt-engineering workbench.
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <Activity size={20} color="var(--accent)" />
+            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>
+              Live Statevector Engine Preview — {DEMO_GHZ_CIRCUIT.name}
+            </h2>
           </div>
+          <div style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
+            <span>Depth: {sim.metrics.depth}</span>
+            <span>CNOTs: {sim.metrics.effectiveCnotCount}</span>
+            <span>Est. Fidelity: {(sim.metrics.estimatedFidelity * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))',
+            gap: '0.65rem',
+            marginTop: '1rem',
+          }}
+        >
+          {sim.basisLabels.map((label, idx) => {
+            const idealPct = sim.probabilities[idx] * 100;
+            const noisyPct = sim.noisyProbabilities[idx] * 100;
+            return (
+              <div
+                key={label}
+                style={{
+                  background: 'var(--panel-alt)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 8,
+                  padding: '0.65rem',
+                }}
+              >
+                <div style={{ fontFamily: 'monospace', fontSize: '0.85rem', color: 'var(--accent)' }}>
+                  |{label}⟩
+                </div>
+                <div style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}>
+                  Ideal: <strong>{idealPct.toFixed(1)}%</strong>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                  Noisy: {noisyPct.toFixed(1)}% ({sim.shotCounts[label]} shots)
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1rem', color: 'var(--muted)', fontSize: '0.85rem' }}>
+          <Cpu size={15} color="var(--accent-2)" />
+          <span>Next milestone (T+01:00): Hardware topology coupling maps, SWAP routing &amp; CNOT optimization transpiler.</span>
         </div>
       </section>
     </div>

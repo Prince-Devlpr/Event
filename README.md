@@ -13,7 +13,7 @@ Designing optimal quantum circuits, selecting error-mitigation strategies, and t
 
 ## Planned 3-Hour Build Milestones (30-min Incremental Releases)
 - [x] **T+00:00** Project scaffold, architecture, and quantum-lab UI shell
-- [ ] **T+00:30** Quantum Statevector & Noise Simulator (`src/quantum/simulator.ts`) + tests
+- [x] **T+00:30** Quantum Statevector & Noise Simulator (`src/quantum/simulator.ts`) + tests
 - [ ] **T+01:00** Hardware Topology Coupling Maps & SWAP/CNOT Optimization Transpiler
 - [ ] **T+01:30** Autonomous Agentic Loop Engine & Gemini Prompt Engineering Inspector
 - [ ] **T+02:00** Interactive Visual Canvas (Agent Loop, Coupling Graph, Circuit Diff, Probability Chart)
