@@ -17,7 +17,7 @@ Designing optimal quantum circuits, selecting error-mitigation strategies, and t
 - [x] **T+01:00** Hardware Topology Coupling Maps & SWAP/CNOT Optimization Transpiler
 - [x] **T+01:30** Autonomous Agentic Loop Engine & Gemini Prompt Engineering Inspector
 - [x] **T+02:00** Interactive Visual Canvas (Agent Loop, Coupling Graph, Circuit Diff, Probability Chart)
-- [ ] **T+02:30** Interactive Tutorial Mode, Prompt Ablation Lab & <5-min Video Script
+- [x] **T+02:30** Interactive Tutorial Mode, Prompt Ablation Lab & <5-min Video Script (`docs/video-script.md`)
 - [ ] **T+03:00** Full verification suite, UI polish, and production build release
 
 ## Getting Started

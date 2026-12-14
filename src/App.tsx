@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Bot, Code2, GitBranch, KeyRound, Play, Sparkles } from 'lucide-react';
+import { BookOpen, Bot, Code2, GitBranch, KeyRound, Play, Sparkles } from 'lucide-react';
 import { runAgentWorkflow, type AgentRunResult, type AgentStageId } from './agent/agentEngine';
 import { PROMPT_STRATEGIES, type PromptStrategyId } from './agent/promptTemplates';
 import { AGENT_SCENARIOS } from './agent/scenarios';
 import { AgentLoopPipeline } from './components/AgentLoopPipeline';
 import { CircuitDiagram } from './components/CircuitDiagram';
 import { MetricsCharts } from './components/MetricsCharts';
+import { PromptAblationLab } from './components/PromptAblationLab';
 import { TopologyGraph } from './components/TopologyGraph';
+import { TUTORIAL_STEPS, TutorialOverlay } from './components/TutorialOverlay';
 import { HARDWARE_TOPOLOGIES, type TopologyId } from './quantum/topologies';
 
 const STAGE_ORDER: AgentStageId[] = ['plan', 'generate', 'simulate', 'analyze', 'refine'];
@@ -18,6 +20,9 @@ export default function App() {
   const [geminiKey, setGeminiKey] = useState('');
   const [showKeyInput, setShowKeyInput] = useState(false);
 
+  const [tutorialOpen, setTutorialOpen] = useState(true);
+  const [tutorialStep, setTutorialStep] = useState(0);
+
   const [result, setResult] = useState<AgentRunResult | null>(null);
   const [running, setRunning] = useState(false);
   const [activeStage, setActiveStage] = useState<AgentStageId>('refine');
@@ -27,7 +32,8 @@ export default function App() {
     nextPrompt = prompt,
     nextTopology = topologyId,
     nextStrategy = strategy,
-    animate = true
+    animate = true,
+    overrideStage?: AgentStageId
   ) => {
     setRunning(true);
     try {
@@ -38,7 +44,10 @@ export default function App() {
         geminiApiKey: geminiKey,
       });
       setResult(res);
-      if (animate) {
+      if (overrideStage) {
+        setIsPlaying(false);
+        setActiveStage(overrideStage);
+      } else if (animate) {
         setActiveStage('plan');
         setIsPlaying(true);
       }
@@ -72,6 +81,16 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [isPlaying]);
 
+  const handleSelectTutorialStep = (idx: number) => {
+    const step = TUTORIAL_STEPS[idx];
+    if (!step) return;
+    setTutorialStep(idx);
+    setPrompt(step.scenarioPrompt);
+    setTopologyId(step.topologyId);
+    setStrategy(step.strategy);
+    void executeAgent(step.scenarioPrompt, step.topologyId, step.strategy, false, step.focusStage);
+  };
+
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', padding: '1.5rem 1.25rem 3rem' }}>
       <header
@@ -99,6 +118,25 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setTutorialOpen((v) => !v)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.48rem 0.85rem',
+              borderRadius: 999,
+              background: tutorialOpen ? 'rgba(56, 189, 248, 0.16)' : 'var(--panel)',
+              border: `1px solid ${tutorialOpen ? 'var(--accent)' : 'var(--border)'}`,
+              color: tutorialOpen ? 'var(--accent)' : 'var(--text)',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <BookOpen size={14} />
+            <span>{tutorialOpen ? 'Hide Tutorial' : 'Interactive Tutorial'}</span>
+          </button>
           <button
             onClick={() => setShowKeyInput((v) => !v)}
             style={{
@@ -131,15 +169,23 @@ export default function App() {
             }}
           >
             <GitBranch size={14} />
-            <span>Milestone 4: Interactive Visual Canvas</span>
+            <span>Milestone 5: Tutorial &amp; Ablation Lab</span>
           </div>
         </div>
       </header>
 
+      {tutorialOpen && (
+        <TutorialOverlay
+          stepIndex={tutorialStep}
+          onSelectStep={handleSelectTutorialStep}
+          onClose={() => setTutorialOpen(false)}
+        />
+      )}
+
       {/* Command Bar */}
       <section
         style={{
-          marginTop: '1.25rem',
+          marginTop: '1.15rem',
           background: 'var(--panel)',
           border: '1px solid var(--border)',
           borderRadius: 14,
@@ -329,6 +375,16 @@ export default function App() {
             decomposedCircuit={result.transpile.decomposedCircuit}
             violations={result.transpile.violationsBefore}
             noise={result.topology.noiseProfile}
+          />
+
+          <PromptAblationLab
+            prompt={prompt}
+            topologyId={topologyId}
+            activeStrategy={strategy}
+            onSelectStrategy={(next) => {
+              setStrategy(next);
+              void executeAgent(prompt, topologyId, next, true);
+            }}
           />
 
           <div
